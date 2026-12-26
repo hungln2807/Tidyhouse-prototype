@@ -1,0 +1,82 @@
+{
+  "type": "object",
+  "required": [
+    "things",
+    "baskets",
+    "open",
+    "tray"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "things": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 60,
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "x",
+          "y",
+          "z"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "pattern": "^[SBCTYP]$"
+          },
+          "x": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "z": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5
+          }
+        }
+      }
+    },
+    "baskets": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "count"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "pattern": "^[SBCTYP]$"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          }
+        }
+      }
+    },
+    "open": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3
+    },
+    "tray": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 7
+    }
+  }
+}

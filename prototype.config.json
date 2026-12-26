@@ -1,0 +1,8 @@
+{
+  "title": "Tidy House",
+  "tagline": "Tap the mess into the right baskets before the tray fills up.",
+  "repo": "your-name/tidy-house-prototype",
+  "pagesUrl": "https://your-name.github.io/tidy-house-prototype",
+  "basePath": "/tidy-house-prototype",
+  "devPort": 8080
+}
