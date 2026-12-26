@@ -22,3 +22,10 @@ npm version minor && npm run release    # publish a frozen copy at /Tidyhouse-pr
 ```
 
 The landing page lists every version. See `docs/guide/deployment.md` for details.
+
+## Pictures and letters
+
+The room and the things in `public/assets/` were made for this prototype with an image model, in the look of the game it follows;
+none is taken from that game. `tools/level/cut_sheets.py` cuts things out of a sheet on a flat magenta ground,
+`tools/level/place_level.py <this folder> <level id> <preview.jpg>` writes which things lie on which into a level and draws a preview (both need Pillow).
+Letters: Fredoka, SIL Open Font License (`public/assets/fonts/OFL.txt`).

@@ -1,13 +1,33 @@
 {
+  "room": "study", "name": "My Study",
   "things": [
-    {"kind": "S", "x": 0, "y": 1, "z": 0},
-    {"kind": "B", "x": 4, "y": 0, "z": 0},
-    {"kind": "S", "x": 7, "y": 2, "z": 0},
-    {"kind": "B", "x": 1, "y": 5, "z": 0},
-    {"kind": "S", "x": 5, "y": 6, "z": 0},
-    {"kind": "B", "x": 7, "y": 9, "z": 0}
+    {"kind": "photo", "art": "photo-1", "x": 39, "y": 1061, "scale": 0.48, "angle": 0, "under": [2]},
+    {"kind": "magazine", "art": "magazine-2", "x": 136, "y": 1179, "scale": 0.55, "angle": -8, "under": [2, 5]},
+    {"kind": "magazine", "art": "magazine-1", "x": 57, "y": 1157, "scale": 0.44, "angle": 14, "under": [5]},
+    {"kind": "electronics", "art": "electronics-1", "x": 215, "y": 1085, "scale": 0.44, "angle": 0, "under": []},
+    {"kind": "photo", "art": "photo-5", "x": 219, "y": 1261, "scale": 0.55, "angle": -6, "under": [5, 6]},
+    {"kind": "photo", "art": "photo-2", "x": 121, "y": 1228, "scale": 0.44, "angle": 12, "under": []},
+    {"kind": "photo", "art": "photo-3", "x": 259, "y": 1204, "scale": 0.4, "angle": -14, "under": []},
+    {"kind": "electronics", "art": "electronics-2", "x": 380, "y": 1193, "scale": 0.4, "angle": 6, "under": [8]},
+    {"kind": "magazine", "art": "magazine-3", "x": 413, "y": 1263, "scale": 0.51, "angle": 8, "under": [9, 10]},
+    {"kind": "magazine", "art": "magazine-5", "x": 514, "y": 1288, "scale": 0.46, "angle": -12, "under": [11]},
+    {"kind": "electronics", "art": "electronics-5", "x": 336, "y": 1283, "scale": 0.33, "angle": 24, "under": []},
+    {"kind": "electronics", "art": "electronics-4", "x": 552, "y": 1226, "scale": 0.29, "angle": 0, "under": []},
+    {"kind": "snacks", "art": "snacks-5", "x": 742, "y": 1175, "scale": 0.46, "angle": 0, "under": [14, 15]},
+    {"kind": "magazine", "art": "magazine-4", "x": 622, "y": 1318, "scale": 0.44, "angle": 14, "under": [14, 15]},
+    {"kind": "clothes", "art": "clothes-1", "x": 699, "y": 1283, "scale": 0.62, "angle": -5, "under": [15]},
+    {"kind": "photo", "art": "photo-4", "x": 662, "y": 1233, "scale": 0.37, "angle": 6, "under": []},
+    {"kind": "snacks", "art": "snacks-2", "x": 486, "y": 702, "scale": 0.4, "angle": 0, "under": []},
+    {"kind": "electronics", "art": "electronics-6", "x": 611, "y": 718, "scale": 0.37, "angle": 0, "under": []},
+    {"kind": "snacks", "art": "snacks-3", "x": 730, "y": 718, "scale": 0.42, "angle": 0, "under": []},
+    {"kind": "clothes", "art": "clothes-3", "x": 77, "y": 1369, "scale": 0.51, "angle": 0, "under": [20, 21]},
+    {"kind": "clothes", "art": "clothes-2", "x": 103, "y": 1453, "scale": 0.48, "angle": 0, "under": [21, 22]},
+    {"kind": "electronics", "art": "electronics-3", "x": 136, "y": 1435, "scale": 0.35, "angle": -10, "under": []},
+    {"kind": "snacks", "art": "snacks-4", "x": 206, "y": 1479, "scale": 0.42, "angle": -15, "under": []},
+    {"kind": "clothes", "art": "clothes-4", "x": 358, "y": 1591, "scale": 0.44, "angle": 0, "under": []},
+    {"kind": "snacks", "art": "snacks-1", "x": 497, "y": 1564, "scale": 0.44, "angle": 10, "under": []}
   ],
-  "baskets": [{"kind": "S", "count": 3}, {"kind": "B", "count": 3}],
+  "baskets": [{"kind": "magazine", "count": 5}, {"kind": "photo", "count": 5}, {"kind": "snacks", "count": 5}, {"kind": "electronics", "count": 6}, {"kind": "clothes", "count": 4}],
   "open": 2,
-  "tray": 4
+  "tray": 5
 }

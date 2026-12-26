@@ -1,34 +1,71 @@
 /** Colours, sizes and timing of everything on screen. Nothing here changes who wins. */
 export const WIDTH = 780;
 export const HEIGHT = 1688;
-export const FONT = 'Arial Rounded MT Bold, Nunito, system-ui, sans-serif';
-export const PICTURE_FONT = 'Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif';
+export const FONT = 'Fredoka, "Arial Rounded MT Bold", Nunito, system-ui, sans-serif';
+
+export const INK = 0x5b3a29;
+export const INK_TEXT = '#6b3f2a';
 
 export const PALETTE = {
-    background: 0x2b2340,
-    panel: 0x3d3360,
-    board: 0xe9d8b8,
-    boardEdge: 0xc9b48c,
-    accent: 0x5ce08a,
-    danger: 0xff5d6c,
-    slot: 0x4b4075,
-    text: '#ffffff',
-    quiet: '#b9b0dc'
+    home: 0xf2be5c,
+    band: 0xf0bb5a,
+    bandEdge: 0xd9a044,
+    cream: 0xfff8ea,
+    crate: 0xfffdf7,
+    crateRim: 0xeadfcb,
+    pill: 0x8fe3c4,
+    pillEdge: 0x2f6b57,
+    pillText: '#234d40',
+    fillTag: 0xf4914e,
+    adPanel: 0x2e2a27,
+    trayBar: 0xc8c1b6,
+    trayEdge: 0x8a8279,
+    slot: 0xfff5dc,
+    slotLocked: 0x4b4743,
+    teal: 0x5fd0b5,
+    tealDark: 0x2f9a84,
+    orange: 0xf6a243,
+    gold: 0xffc93c,
+    greyStar: 0xd9d2c6,
+    check: 0x3fc46b,
+    danger: 0xf0655a,
+    white: '#ffffff'
 } as const;
 
-/** How each kind of thing looks: its picture and the colour of its tile. */
-export const KINDS: Record<string, { picture: string; colour: number }> = {
-    S: { picture: '🧦', colour: 0xff9fb2 },
-    B: { picture: '📚', colour: 0x7fb2ff },
-    C: { picture: '☕', colour: 0xd8b48a },
-    T: { picture: '👕', colour: 0x74dba8 },
-    Y: { picture: '🧸', colour: 0xffcf6b },
-    P: { picture: '🪴', colour: 0xa6d977 }
-};
+/** Where the parts of the head of the screen sit, measured on frames of the game we follow (projects/tidy-house/reference). */
+export const HUD = {
+    bandHeight: 112,
+    gear: { x: 62, y: 60 },
+    name: { x: 750, y: 60 },
+    crateY: 246,
+    crateWidth: 196,
+    crateHeight: 140,
+    crateXs: [152, 390, 628],
+    trayY: 398,
+    trayWidth: 566,
+    trayHeight: 100,
+    slot: 66,
+    slotGap: 10,
+    lockedSlots: 2,
+    /** Touches above this line belong to the head of the screen, not to the room. */
+    roomTop: 456
+} as const;
 
-/** The floor: where its top left corner is, and how many pixels one step of the floor grid is. */
-export const ROOM = { x: 40, y: 560, step: 70, columns: 10, rows: 12 } as const;
-export const BASKETS = { y: 330, width: 300, height: 200, gap: 40, nextY: 482 } as const;
-export const TRAY = { y: 1568, slot: 116, gap: 14 } as const;
+export const DEPTH = { room: 0, things: 10, hud: 500, stands: 600, tray: 650, flying: 900, bubbles: 950, panel: 2000 } as const;
 
-export const MOTION = { flyMs: 170, trayMs: 140, refuseMs: 55, basketMs: 180, resultDelayMs: 300 } as const;
+export const MOTION = {
+    checkMs: 130,
+    flyMs: 400,
+    trayMs: 280,
+    donePauseMs: 200,
+    crateOutMs: 280,
+    crateInMs: 320,
+    fromTrayGapMs: 110,
+    blockedMs: 850,
+    resultDelayMs: 450
+} as const;
+
+/** What a kind is called on its basket. */
+export function kindName(kind: string): string {
+    return kind.charAt(0).toUpperCase() + kind.slice(1);
+}

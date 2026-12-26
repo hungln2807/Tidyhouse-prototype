@@ -1,13 +1,17 @@
-import { TUNING } from './tuning';
-
 export const PORT = { version: 1, mode: 'turn' as 'turn' | 'realtime', stepMs: 0 };
 
-/** kind: one letter. x, y: steps on the floor grid, from the top left. z: the layer; a higher one lies on top. */
+/**
+ * One thing lying in the room. kind: what basket takes it. under: the numbers of the things lying on it; it can be taken once they are gone.
+ * art, x, y, scale, angle: which picture, where its middle is on the 780 x 1688 screen, how big and how turned. The rules do not look at these.
+ */
 export interface Thing {
     kind: string;
+    art: string;
     x: number;
     y: number;
-    z: number;
+    scale: number;
+    angle: number;
+    under: number[];
 }
 
 export interface Basket {
@@ -15,8 +19,10 @@ export interface Basket {
     count: number;
 }
 
-/** things: the room. baskets: the queue, first to last. open: how many stand open at once. tray: its places. */
+/** room, name: which room picture, and what the room is called. things: drawn in this order, later ones on top. baskets: the queue. open: how many stand open at once. tray: its places. */
 export interface Level {
+    room: string;
+    name: string;
     things: Thing[];
     baskets: Basket[];
     open: number;
@@ -74,14 +80,10 @@ export function createGame(level: Level, _seed: number): RulesGame {
     return new TidyGame(level);
 }
 
-/** A thing of a higher layer lies over a part of a lower one. Touching edges do not count. */
-export function covers(above: Thing, below: Thing): boolean {
-    return above.z > below.z && Math.abs(above.x - below.x) < TUNING.thingSteps && Math.abs(above.y - below.y) < TUNING.thingSteps;
-}
-
 class TidyGame implements RulesGame {
     status: 'playing' | 'won' | 'lost' = 'playing';
-    private readonly things: Thing[];
+    private readonly kinds: string[];
+    private readonly under: number[][];
     private readonly where: Where[];
     private readonly tray: number[] = [];
     private readonly traySlots: number;
@@ -90,8 +92,9 @@ class TidyGame implements RulesGame {
     private next = 0;
 
     constructor(level: Level) {
-        this.things = level.things.map((thing) => ({ ...thing }));
-        this.where = this.things.map(() => 'room');
+        this.kinds = level.things.map((thing) => thing.kind);
+        this.under = level.things.map((thing) => [...thing.under]);
+        this.where = this.kinds.map(() => 'room');
         this.traySlots = level.tray;
         this.baskets = level.baskets.map((basket) => ({ kind: basket.kind, count: basket.count, filled: 0, state: 'waiting' }));
         this.mustFit();
@@ -101,7 +104,7 @@ class TidyGame implements RulesGame {
     actions(): Action[] {
         if (this.status !== 'playing') return [];
         const out: Action[] = [];
-        for (let thing = 0; thing < this.things.length; thing++) {
+        for (let thing = 0; thing < this.kinds.length; thing++) {
             if (this.isFree(thing)) out.push({ type: 'take', thing });
         }
         return out;
@@ -113,7 +116,7 @@ class TidyGame implements RulesGame {
 
         const events: GameEvent[] = [];
         const before = this.freeOnes();
-        const place = this.placeFor(this.things[thing].kind);
+        const place = this.placeFor(this.kinds[thing]);
         if (place >= 0) this.bin(thing, place, 'room', events);
         else {
             this.where[thing] = 'tray';
@@ -132,7 +135,7 @@ class TidyGame implements RulesGame {
         return {
             status: this.status,
             where: [...this.where],
-            free: this.things.map((_, thing) => this.isFree(thing)),
+            free: this.kinds.map((_, thing) => this.isFree(thing)),
             tray: [...this.tray],
             traySlots: this.traySlots,
             baskets: this.baskets.map((basket) => ({ ...basket })),
@@ -141,15 +144,14 @@ class TidyGame implements RulesGame {
         };
     }
 
-    /** In the room, and nothing still in the room lies over it. */
+    /** In the room, and nothing that lies on it is still in the room. */
     private isFree(thing: number): boolean {
-        if (this.where[thing] !== 'room') return false;
-        return !this.things.some((other, i) => this.where[i] === 'room' && covers(other, this.things[thing]));
+        return this.where[thing] === 'room' && !this.under[thing].some((other) => this.where[other] === 'room');
     }
 
     private freeOnes(): number[] {
         const out: number[] = [];
-        for (let thing = 0; thing < this.things.length; thing++) if (this.isFree(thing)) out.push(thing);
+        for (let thing = 0; thing < this.kinds.length; thing++) if (this.isFree(thing)) out.push(thing);
         return out;
     }
 
@@ -199,7 +201,7 @@ class TidyGame implements RulesGame {
         const basket = this.baskets[this.places[place]];
         for (const thing of [...this.tray]) {
             if (basket.filled === basket.count) return;
-            if (this.things[thing].kind !== basket.kind) continue;
+            if (this.kinds[thing] !== basket.kind) continue;
             this.tray.splice(this.tray.indexOf(thing), 1);
             this.bin(thing, place, 'tray', events);
         }
@@ -210,16 +212,16 @@ class TidyGame implements RulesGame {
         events.push({ type: status });
     }
 
-    /** A level holds exactly what its baskets ask for, and no two things of one layer lie in each other. */
+    /** A level holds exactly what its baskets ask for, and a thing can only lie on things drawn before it. */
     private mustFit(): void {
         const left: Record<string, number> = {};
-        for (const thing of this.things) left[thing.kind] = (left[thing.kind] ?? 0) + 1;
+        for (const kind of this.kinds) left[kind] = (left[kind] ?? 0) + 1;
         for (const basket of this.baskets) left[basket.kind] = (left[basket.kind] ?? 0) - basket.count;
         const off = Object.keys(left).filter((kind) => left[kind] !== 0);
         if (off.length > 0) throw new Error(`the baskets do not ask for exactly the things in the room: ${off.map((kind) => `${kind} ${left[kind] > 0 ? '+' : ''}${left[kind]}`).join(', ')}`);
-        this.things.forEach((thing, i) => {
-            const twin = this.things.findIndex((other, j) => j > i && other.z === thing.z && covers({ ...other, z: thing.z + 1 }, thing));
-            if (twin >= 0) throw new Error(`things ${i} and ${twin} of layer ${thing.z} lie in each other`);
+        this.under.forEach((above, thing) => {
+            const wrong = above.find((other) => !(other > thing && other < this.kinds.length));
+            if (wrong !== undefined) throw new Error(`thing ${thing} is said to lie under ${wrong}, which is not drawn after it`);
         });
     }
 }
