@@ -51,7 +51,7 @@ export const HUD = {
     roomTop: 456
 } as const;
 
-export const DEPTH = { room: 0, things: 10, hud: 500, stands: 600, tray: 650, flying: 900, bubbles: 950, panel: 2000 } as const;
+export const DEPTH = { room: 0, things: 10, hud: 500, stands: 600, tray: 650, guide: 700, flying: 900, bubbles: 950, panel: 2000 } as const;
 
 export const MOTION = {
     checkMs: 130,

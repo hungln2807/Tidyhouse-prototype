@@ -53,8 +53,18 @@ The time is counted and shown at the end only. No number of moves. Stars: always
 | Open | How many baskets are open at once |
 | Tray | How many places the tray has |
 
-## 3.7 Not in yet <Badge type="warning" text="Coming soon" />
+## 3.7 Looking closer <Badge type="warning" text="Trying out" />
 
-- The guided first taps of level 1 (spotlight and pointing hand), pinch zoom, lives.
-- Helpers for adverts or coins: fill a basket, more tray places, a third basket.
+Two fingers pull the room bigger (up to 2.6 times) or push it back; one finger drags it while it is bigger. The baskets and the tray stay where they are.
+A finger that moved is a drag, not a tap, so nothing is picked up by accident. On a computer the mouse wheel zooms.
+The reference has pinch zoom; how far it goes there was not seen.
+
+## 3.8 The first taps <Badge type="tip" text="Live" />
+
+On the very first play of level 1 the screen goes dark except for one thing and the basket it belongs to, and a hand points at the thing.
+Only that thing can be taken. After two such taps a bubble says "Alright, you take it from here!". (`?level=1&guide` shows it again.)
+
+## 3.9 Not in yet <Badge type="warning" text="Coming soon" />
+
+- Lives, and helpers for adverts or coins: fill a basket, more tray places, a third basket.
 - Sounds are made-up tones, not the reference's.

@@ -11,6 +11,9 @@ interface Stand {
 }
 
 /** A finger is wider than a pixel: when the touch itself hits nothing, these points around it are tried. */
+/** A finger that moved further than this is dragging, not tapping. How far the room can be zoomed in. */
+const LOOK_DRAG = 14;
+const LOOK_ZOOM = 2.6;
 const NEAR = [[0, -14], [14, 0], [0, 14], [-14, 0], [10, -10], [10, 10], [-10, 10], [-10, -10]];
 
 export function label(scene: Phaser.Scene, x: number, y: number, text: string, size: number, colour: string, more: Phaser.Types.GameObjects.Text.TextStyle = {}): Phaser.GameObjects.Text {
@@ -39,19 +42,24 @@ export class PlayView {
     private readonly slotXs: number[] = [];
     private readonly tray: number[] = [];
     private bubble?: Phaser.GameObjects.Container;
+    /** The room and what lies in it. Zooming and dragging move this, never the head of the screen. */
+    private readonly world: Phaser.GameObjects.Container;
+    /** A finger that went down in the room: where, and whether it has turned into a drag or a pinch since. */
+    private finger?: { x: number; y: number; moved: boolean };
+    private pinch?: { apart: number; zoom: number };
+    /** While the first taps are guided: the one thing that may be taken. */
+    private guided: number | null = null;
+    private guideParts: Phaser.GameObjects.GameObject[] = [];
 
     constructor(private readonly scene: Phaser.Scene, private readonly level: Level, start: Snapshot, onTap: (thing: number) => void, onGear: () => void) {
-        scene.add.image(0, 0, `room-${level.room}`).setOrigin(0).setDepth(DEPTH.room);
+        this.world = scene.add.container(0, 0).setDepth(DEPTH.room);
+        this.world.add(scene.add.image(0, 0, `room-${level.room}`).setOrigin(0));
         this.inRoom = start.where.map((where) => where === 'room');
         level.things.forEach((thing, i) => {
-            this.sprites[i] = scene.add.image(thing.x, thing.y, thing.art).setScale(thing.scale).setAngle(thing.angle).setDepth(DEPTH.things + i);
+            this.sprites[i] = scene.add.image(thing.x, thing.y, thing.art).setScale(thing.scale).setAngle(thing.angle);
+            this.world.add(this.sprites[i]);
         });
-
-        const touch = scene.add.zone(WIDTH / 2, (HUD.roomTop + HEIGHT) / 2, WIDTH, HEIGHT - HUD.roomTop).setInteractive();
-        touch.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-            const hit = this.thingAt(pointer.worldX, pointer.worldY);
-            if (hit >= 0) onTap(hit);
-        });
+        this.touches(onTap);
 
         this.head(onGear);
         this.placeReady = start.places.map(() => 0);
@@ -115,7 +123,9 @@ export class PlayView {
     // ---- the room
 
     /** The topmost thing still in the room whose picture is under this point. -1: none. */
-    private thingAt(x: number, y: number): number {
+    private thingAt(screenX: number, screenY: number): number {
+        const x = (screenX - this.world.x) / this.world.scale;
+        const y = (screenY - this.world.y) / this.world.scale;
         for (const [dx, dy] of [[0, 0], ...NEAR]) {
             for (let thing = this.sprites.length - 1; thing >= 0; thing--) {
                 if (this.inRoom[thing] && this.covers(thing, x + dx, y + dy)) return thing;
@@ -141,6 +151,7 @@ export class PlayView {
     private checkMark(thing: number): void {
         const picture = this.sprites[thing];
         const mark = this.check(picture.x, picture.y, 1);
+        this.world.add(mark);
         mark.setScale(0.3);
         this.scene.tweens.add({ targets: mark, scale: 1, duration: 110, ease: 'Back.easeOut' });
         this.scene.tweens.add({ targets: mark, alpha: 0, delay: 300, duration: 160, onComplete: () => mark.destroy() });
@@ -163,11 +174,130 @@ export class PlayView {
         this.bubble?.destroy();
         const back = box(this.scene.add.graphics(), 0, 0, 150, 58, 18, 0xffffff, INK, 3);
         const bubble = (this.bubble = this.scene.add.container(Phaser.Math.Clamp(picture.x, 90, WIDTH - 90), picture.y - 24, [back, label(this.scene, 0, 0, 'Blocked', 28, INK_TEXT)]).setDepth(DEPTH.bubbles));
+        this.world.add(bubble);
         bubble.setScale(0.6);
         this.scene.tweens.add({ targets: bubble, scale: 1, duration: 120, ease: 'Back.easeOut' });
         this.scene.tweens.add({ targets: bubble, alpha: 0, delay: MOTION.blockedMs - 180, duration: 180, onComplete: () => bubble.destroy() });
         this.scene.tweens.add({ targets: picture, angle: this.level.things[thing].angle + 4, duration: 55, yoyo: true, repeat: 1 });
         SOUND.blocked();
+    }
+
+    // ---- fingers: tap, pinch, drag
+
+    private touches(onTap: (thing: number) => void): void {
+        const input = this.scene.input;
+        if (input.manager.pointersTotal < 2) input.addPointer(1);
+        const inRoom = (pointer: Phaser.Input.Pointer) => pointer.y > HUD.roomTop;
+        const down = () => input.manager.pointers.filter((pointer) => pointer.isDown && pointer !== input.mousePointer);
+
+        input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+            const fingers = down();
+            if (fingers.length >= 2 && this.guided === null) {
+                this.pinch = { apart: Phaser.Math.Distance.Between(fingers[0].x, fingers[0].y, fingers[1].x, fingers[1].y), zoom: this.world.scale };
+                if (this.finger) this.finger.moved = true;
+            } else if (inRoom(pointer)) this.finger = { x: pointer.x, y: pointer.y, moved: false };
+        });
+        input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+            const fingers = down();
+            if (this.pinch && fingers.length >= 2) {
+                const apart = Phaser.Math.Distance.Between(fingers[0].x, fingers[0].y, fingers[1].x, fingers[1].y);
+                this.zoomAt((fingers[0].x + fingers[1].x) / 2, (fingers[0].y + fingers[1].y) / 2, (this.pinch.zoom * apart) / Math.max(1, this.pinch.apart));
+            } else if (this.finger && pointer.isDown && !this.pinch) {
+                if (!this.finger.moved && Phaser.Math.Distance.Between(pointer.x, pointer.y, this.finger.x, this.finger.y) > LOOK_DRAG) this.finger.moved = true;
+                if (this.finger.moved && this.world.scale > 1) {
+                    this.world.x += pointer.x - pointer.prevPosition.x;
+                    this.world.y += pointer.y - pointer.prevPosition.y;
+                    this.keepRoomOnScreen();
+                }
+            }
+        });
+        input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+            const finger = this.finger;
+            if (down().length < 2) this.pinch = undefined;
+            if (down().length === 0) this.finger = undefined;
+            if (!finger || finger.moved || !inRoom(pointer)) return;
+            const hit = this.thingAt(pointer.x, pointer.y);
+            if (hit >= 0 && (this.guided === null || hit === this.guided)) onTap(hit);
+        });
+        input.on('wheel', (pointer: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
+            if (this.guided === null) this.zoomAt(pointer.x, pointer.y, this.world.scale * (dy > 0 ? 0.9 : 1.1));
+        });
+    }
+
+    /** Makes the room bigger or smaller around the point under the fingers. */
+    private zoomAt(x: number, y: number, zoom: number): void {
+        const next = Phaser.Math.Clamp(zoom, 1, LOOK_ZOOM);
+        const roomX = (x - this.world.x) / this.world.scale;
+        const roomY = (y - this.world.y) / this.world.scale;
+        this.world.setScale(next).setPosition(x - roomX * next, y - roomY * next);
+        this.keepRoomOnScreen();
+    }
+
+    private keepRoomOnScreen(): void {
+        const zoom = this.world.scale;
+        this.world.x = Phaser.Math.Clamp(this.world.x, WIDTH * (1 - zoom), 0);
+        this.world.y = Phaser.Math.Clamp(this.world.y, HEIGHT * (1 - zoom), 0);
+    }
+
+    /** A thing that leaves the room stops following the zoom: it goes on from where it is seen on the screen. */
+    private lift(picture: Phaser.GameObjects.Image): void {
+        if (picture.parentContainer !== this.world) return;
+        const zoom = this.world.scale;
+        const x = this.world.x + picture.x * zoom;
+        const y = this.world.y + picture.y * zoom;
+        this.world.remove(picture);
+        picture.addToDisplayList();
+        picture.setPosition(x, y).setScale(picture.scale * zoom);
+    }
+
+    // ---- the guided first taps
+
+    /** Darkens the screen but for this thing and the basket it goes to, and points at the thing. null: the dark goes; with farewell, a bubble sends the player off. */
+    guide(thing: number | null, place = 0, farewell = false): void {
+        for (const part of this.guideParts) part.destroy();
+        this.guideParts = [];
+        if (this.scene.textures.exists('guide-dark')) this.scene.textures.remove('guide-dark');
+        this.guided = thing;
+        if (thing === null) {
+            if (farewell) this.say('Alright, you take it from here!');
+            return;
+        }
+        this.zoomAt(0, 0, 1);
+        const picture = this.sprites[thing];
+        const dark = this.scene.textures.createCanvas('guide-dark', WIDTH, HEIGHT)!;
+        const pen = dark.getContext();
+        pen.fillStyle = 'rgba(20, 12, 8, 0.66)';
+        pen.fillRect(0, 0, WIDTH, HEIGHT);
+        pen.globalCompositeOperation = 'destination-out';
+        for (const [x, y, reach] of [[picture.x, picture.y, Math.max(picture.displayWidth, picture.displayHeight) * 0.72], [HUD.crateXs[place], HUD.crateY - 24, 150]]) {
+            const light = pen.createRadialGradient(x, y, reach * 0.72, x, y, reach);
+            light.addColorStop(0, 'rgba(0, 0, 0, 1)');
+            light.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            pen.fillStyle = light;
+            pen.beginPath();
+            pen.arc(x, y, reach, 0, Math.PI * 2);
+            pen.fill();
+        }
+        dark.refresh();
+        const shade = this.scene.add.image(0, 0, 'guide-dark').setOrigin(0).setDepth(DEPTH.guide);
+
+        // A pointing hand: a finger and a fist, white with the drawn edge.
+        const hand = this.scene.add.graphics({ x: picture.x + 46, y: picture.y + 58 }).setDepth(DEPTH.guide + 1).setAngle(-24);
+        for (const [grow, colour] of [[5, INK], [0, 0xffffff]]) {
+            hand.fillStyle(colour);
+            hand.fillRoundedRect(-13 - grow, -62 - grow, 26 + grow * 2, 74 + grow * 2, 13 + grow);
+            hand.fillRoundedRect(-30 - grow, -6 - grow, 62 + grow * 2, 56 + grow * 2, 20 + grow);
+        }
+        this.scene.tweens.add({ targets: hand, x: hand.x + 14, y: hand.y + 18, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        this.guideParts = [shade, hand];
+    }
+
+    private say(words: string): void {
+        const text = label(this.scene, 0, 0, words, 32, INK_TEXT);
+        const back = box(this.scene.add.graphics(), 0, 0, text.width + 64, 84, 26, 0xffffff, INK, 4);
+        const bubble = this.scene.add.container(WIDTH / 2, 1060, [back, text]).setDepth(DEPTH.bubbles).setScale(0.6);
+        this.scene.tweens.add({ targets: bubble, scale: 1, duration: 160, ease: 'Back.easeOut' });
+        this.scene.tweens.add({ targets: bubble, alpha: 0, delay: 2300, duration: 260, onComplete: () => bubble.destroy() });
     }
 
     // ---- flights
@@ -176,6 +306,7 @@ export class PlayView {
         const picture = this.sprites[thing];
         if (!picture.active) return;
         this.scene.tweens.killTweensOf(picture);
+        this.lift(picture);
         picture.setDepth(DEPTH.flying);
         const small = Math.min(picture.scale, 86 / Math.max(picture.width, picture.height));
         this.scene.tweens.add({
@@ -205,6 +336,7 @@ export class PlayView {
         const picture = this.sprites[thing];
         if (slot < 0 || !picture.active) return;
         this.scene.tweens.killTweensOf(picture);
+        this.lift(picture);
         picture.setDepth(DEPTH.flying);
         this.scene.tweens.add({
             targets: picture, x: this.slotXs[slot], y: HUD.trayY, scale: this.slotScale(picture), angle: 0, duration: MOTION.trayMs, ease: 'Sine.easeOut',
@@ -219,6 +351,7 @@ export class PlayView {
             const picture = this.sprites[thing];
             if (!picture.active) return;
             this.scene.tweens.killTweensOf(picture);
+            this.lift(picture);
             this.scene.tweens.add({ targets: picture, x: this.slotXs[slot], y: HUD.trayY, scale: this.slotScale(picture), angle: 0, duration: 180, onComplete: () => picture.setDepth(DEPTH.tray + 1) });
         });
     }

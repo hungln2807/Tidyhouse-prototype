@@ -1,12 +1,13 @@
 import * as Phaser from 'phaser';
 import { createGame, type Action, type RulesGame } from '../core/game';
 import { LEVELS, LEVEL_SEED } from '../levels';
-import { finished } from '../progress';
+import { finished, levelsDone } from '../progress';
 import { button, star } from '../view/button';
 import { DEPTH, HEIGHT, INK, INK_TEXT, MOTION, PALETTE, WIDTH } from '../view/look';
 import { PlayView, box, label } from '../view/play';
 import { SOUND } from '../view/sound';
 
+const GUIDED_TAPS = 2;
 const CONFETTI = [0xf0655a, 0x5fd0b5, 0xffc93c, 0x7fb2ff, 0xf6a243, 0xb57bff];
 
 export class Game extends Phaser.Scene {
@@ -15,6 +16,8 @@ export class Game extends Phaser.Scene {
     private view!: PlayView;
     private played: Action[] = [];
     private startedAt = 0;
+    /** How many of the first taps are still shown to the player. */
+    private guideLeft = 0;
 
     constructor() {
         super('Game');
@@ -38,6 +41,21 @@ export class Game extends Phaser.Scene {
         const level = LEVELS[this.index].level;
         this.rules = createGame(level, LEVEL_SEED);
         this.view = new PlayView(this, level, this.rules.snapshot(), (thing) => this.tap(thing), () => this.scene.start('Home'));
+        const first = this.index === 0 && (levelsDone() === 0 || new URLSearchParams(location.search).has('guide'));
+        this.guideLeft = first ? GUIDED_TAPS : 0;
+        if (first) this.time.delayedCall(500, () => this.showGuide());
+    }
+
+    /** Points at a thing an open basket asks for. When the guided taps are used up, or there is no such thing, the player goes on alone. */
+    private showGuide(): void {
+        const state = this.rules.snapshot();
+        const kinds = state.places.map((basket) => (basket >= 0 ? state.baskets[basket].kind : ''));
+        const level = LEVELS[this.index].level;
+        const thing = this.guideLeft > 0 ? level.things.findIndex((one, i) => state.free[i] && kinds.includes(one.kind)) : -1;
+        if (thing < 0) {
+            this.guideLeft = 0;
+            this.view.guide(null, 0, true);
+        } else this.view.guide(thing, kinds.indexOf(level.things[thing].kind));
     }
 
     /** A move takes effect at once; the pictures follow. So fast fingers are never held back. */
@@ -50,6 +68,11 @@ export class Game extends Phaser.Scene {
             if (!this.startedAt) this.startedAt = this.time.now;
         }
         const caughtUp = this.view.play(events, thing);
+        if (this.guideLeft > 0 && events[0].type !== 'refused') {
+            this.guideLeft--;
+            this.view.guide(null);
+            this.time.delayedCall(caughtUp + 120, () => this.showGuide());
+        }
         if (this.rules.status === 'playing') return;
         const spent = this.time.now - this.startedAt;
         this.time.delayedCall(caughtUp + MOTION.resultDelayMs, () => this.showResult(spent));
