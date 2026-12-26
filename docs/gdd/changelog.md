@@ -1,12 +1,12 @@
 # 5. Changelog
 
-Every published version stays playable at its own URL. The [landing page](https://your-name.github.io/tidy-house-prototype/) lists them all.
+Every published version stays playable at its own URL. The [landing page](https://hungln2807.github.io/Tidyhouse-prototype/) lists them all.
 
 ## latest (main) <Badge type="tip" text="Live" />
 
 - Project scaffold.
 
-[Play latest](https://your-name.github.io/tidy-house-prototype/demo/)
+[Play latest](https://hungln2807.github.io/Tidyhouse-prototype/demo/)
 
 ## Document history
 

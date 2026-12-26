@@ -14,7 +14,7 @@ hero:
       link: /guide/getting-started
     - theme: alt
       text: Play Now
-      link: https://your-name.github.io/tidy-house-prototype/demo/
+      link: https://hungln2807.github.io/Tidyhouse-prototype/demo/
 
 features:
   - title: Phaser 4

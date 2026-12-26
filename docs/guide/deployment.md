@@ -4,10 +4,10 @@ The site is built **on your machine** and pushed to the `gh-pages` branch. GitHu
 
 | Path | Content |
 |---|---|
-| [`/tidy-house-prototype/`](https://your-name.github.io/tidy-house-prototype/) | Landing page with the list of all versions |
-| [`/tidy-house-prototype/demo/`](https://your-name.github.io/tidy-house-prototype/demo/) | Latest game build |
-| [`/tidy-house-prototype/docs/`](https://your-name.github.io/tidy-house-prototype/docs/) | Latest documentation |
-| `/tidy-house-prototype/vX.Y.Z/demo/`, `/vX.Y.Z/docs/` | A frozen release |
+| [`/Tidyhouse-prototype/`](https://hungln2807.github.io/Tidyhouse-prototype/) | Landing page with the list of all versions |
+| [`/Tidyhouse-prototype/demo/`](https://hungln2807.github.io/Tidyhouse-prototype/demo/) | Latest game build |
+| [`/Tidyhouse-prototype/docs/`](https://hungln2807.github.io/Tidyhouse-prototype/docs/) | Latest documentation |
+| `/Tidyhouse-prototype/vX.Y.Z/demo/`, `/vX.Y.Z/docs/` | A frozen release |
 
 ## Updating latest
 

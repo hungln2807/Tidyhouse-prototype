@@ -10,7 +10,7 @@ Each feature carries a status:
 
 | Badge | Meaning |
 |---|---|
-| <Badge type="tip" text="Live" /> | In the current build and playable at [the demo](https://your-name.github.io/tidy-house-prototype/demo/). |
+| <Badge type="tip" text="Live" /> | In the current build and playable at [the demo](https://hungln2807.github.io/Tidyhouse-prototype/demo/). |
 | <Badge type="warning" text="Coming soon" /> | Designed or planned, **not in the game yet**. Details may change before it ships. |
 
 Coordinates and sizes are in **world pixels** on the 780 × 1688 game canvas (2× a 390 × 844 pt phone screen).

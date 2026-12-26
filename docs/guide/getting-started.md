@@ -8,8 +8,8 @@
 ## Install
 
 ```bash
-git clone https://github.com/your-name/tidy-house-prototype.git
-cd tidy-house-prototype
+git clone https://github.com/hungln2807/Tidyhouse-prototype.git
+cd Tidyhouse-prototype
 npm install
 ```
 
